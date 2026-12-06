@@ -131,7 +131,7 @@ header:after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
 .prog i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--a2),var(--a1),var(--a3));
  background-size:200% 100%;animation:slide 2.4s linear infinite}
 
-/* ---------- hero ---------- */
+.order-orbit{width:112px;height:112px;margin:0 auto;display:grid;place-items:center;border-radius:50%;position:relative;background:conic-gradient(from 0deg,rgba(0,224,255,.05),rgba(123,92,255,.65),rgba(255,77,210,.45),rgba(0,224,255,.05));animation:orderSpin 2.8s linear infinite;box-shadow:0 0 34px rgba(123,92,255,.25)}.order-orbit:before{content:"";position:absolute;inset:7px;border-radius:50%;background:#100d25;border:1px solid rgba(255,255,255,.12)}.order-core{position:relative;font-size:42px;animation:orderPulse 1.8s ease-in-out infinite;filter:drop-shadow(0 0 12px rgba(0,224,255,.7))}@keyframes orderSpin{to{transform:rotate(360deg)}}@keyframes orderPulse{0%,100%{transform:scale(.92);opacity:.8}50%{transform:scale(1.12);opacity:1}}/* ---------- hero ---------- */
 .hero{margin:14px 14px 0;padding:20px;border-radius:24px;position:relative;overflow:hidden;
  background:linear-gradient(150deg,rgba(123,92,255,.28),rgba(0,224,255,.14) 45%,rgba(255,77,210,.2));
  border:1px solid rgba(255,255,255,.14);box-shadow:var(--sh)}
@@ -1430,7 +1430,7 @@ function render(){
   paintNav(); refresh(); showBack();
   if (ROUTE.n === "home") startSpot();
   if (ROUTE.n === "inbox") loadCustomerSupport(false);
-  if (ROUTE.n === "admin") loadAdminSupport(false);
+  if (ROUTE.n === "admin"){ loadAdminSupport(false); loadAdminOrders(false); }
   if (ME) refreshNotificationCount();
   if (ROUTE.n === "notifications") loadNotifications();
 }
@@ -1831,7 +1831,7 @@ async function buy(pid){
       '<div class="card" style="padding:12px;margin:12px 0"><b>'+esc(L(p.name))+'</b><div class="muted">'+quantity+' × '+money(result.unit_price)+' = '+money(result.total)+'</div>'+
       '<span class="badge warn">'+esc(result.status || "processing")+'</span></div>'+
       '<p class="muted">Your order was placed. Wallet and order details will refresh in the background.</p>'+
-      '<button class="btn" onclick="closeSheet();go(\\'home\\')">OK</button>');
+      '<button class="btn" onclick="closeSheet();openOrderWorkspace(\\''+esc(result.order_id)+'\\')">Open order delivery & chat</button><button class="btn ghost" style="margin-top:8px" onclick="closeSheet();go(\\'home\\')">OK</button>');
     buzz("ok");
     try{
       ME = await window.WMServerSession.refresh();
@@ -1875,7 +1875,7 @@ function vOrders(){
     if (items.length && items[0].name) label = L(items[0].name);
     h += '<div class="card anim" style="padding:13px;margin-bottom:10px"><div class="row" style="justify-content:space-between"><b>' + esc(label) + '</b><span class="badge warn">' + esc(o.status || "processing") + '</span></div>' +
       '<div class="muted" style="margin:7px 0">' + esc(o.order_code || o.id || "") + ' · ' + money(o.total) + ' · ' + esc(o.currency || "USD") + '</div>' +
-      '<div class="muted">' + esc(o.created_at ? new Date(o.created_at).toLocaleString() : "") + '</div></div>';
+      '<div class="muted">' + esc(o.created_at ? new Date(o.created_at).toLocaleString() : "") + '</div><button class="btn sm" style="margin-top:10px" onclick="openOrderWorkspace(\\''+esc(o.id)+'\\')">Open delivery & chat</button></div>';
   }
   h += '<button class="btn ghost" onclick="loadAccountActivity()">Refresh history</button>';
   return h + '</div>';
@@ -2275,6 +2275,7 @@ function vAdmin(){
  if(WM_ADMIN_TAB==="deposits"){if(x.payment_reference)h+='<div class="muted">Reference: '+esc(x.payment_reference)+'</div>';if(x.proof_path)h+='<button class="btn ghost sm" onclick="viewDepositProof(\''+esc(x.id)+'\')">View proof</button>';if(st==="pending")h+='<div class="row"><button class="btn sm" onclick="reviewWalletRequest(\'deposit\',\''+esc(x.id)+'\',\'approve\')">Approve</button><button class="btn ghost sm" onclick="reviewWalletRequest(\'deposit\',\''+esc(x.id)+'\',\'reject\')">Reject</button></div>';}
  else{h+='<div class="muted" style="word-break:break-word">Destination: '+esc(x.destination||"")+'</div>';if(st==="pending")h+='<div class="row"><button class="btn sm" onclick="reviewWalletRequest(\'withdrawal\',\''+esc(x.id)+'\',\'approve\')">Approve</button><button class="btn ghost sm" onclick="reviewWalletRequest(\'withdrawal\',\''+esc(x.id)+'\',\'reject\')">Reject / refund</button></div>';if(st==="approved")h+='<button class="btn sm" onclick="reviewWalletRequest(\'withdrawal\',\''+esc(x.id)+'\',\'paid\')">Mark paid</button>';}h+='</div>';}
  h+='<button class="btn secondary" onclick="loadAdminWalletQueue(WM_ADMIN_TAB)">Refresh</button>';}
+ h+='<div class="sec" style="margin-top:24px"><h2>Order delivery & customer chat</h2><button class="btn xs ghost" onclick="loadAdminOrders(true)">Refresh orders</button></div><div id="wmAdminOrderList"><div class="empty">Loading orders…</div></div>';
  h+='<div class="sec" style="margin-top:24px"><h2>Customer support inbox</h2><button class="btn xs ghost" onclick="loadAdminSupport(true)">Refresh</button></div><div id="wmAdminSupportInbox"><div class="empty">Loading conversations…</div></div>';
  return h+'</div>';
 }
@@ -2304,6 +2305,20 @@ async function linkTelegramAccount(){
  finally{WM_TG_LINK_BUSY=false;}
 }
 async function setupTelegramWebhook(){if(!confirm("Configure the Telegram bot webhook now?"))return;try{await WMAuth.setupTelegramWebhook();toast("Telegram webhook configured.");}catch(e){toast(e.message||"Webhook setup failed. Check TELEGRAM_WEBHOOK_SECRET.");}}
+var WM_ORDER_ROWS=[],WM_ORDER_LOADING=false,WM_ORDER_ERROR="",WM_ORDER_OPEN=null,WM_ORDER_MESSAGES=[],WM_ORDER_BUSY=false;
+function orderAttachmentHtml(m){if(!m||!m.attachment_url)return "";var n=esc(m.attachment_name||"Download file"),u=esc(m.attachment_url),d=esc(m.attachment_download_url||m.attachment_url),ty=String(m.attachment_type||"");if(ty.indexOf("image/")===0)return '<a href="'+u+'" target="_blank" rel="noopener"><img src="'+u+'" style="display:block;max-width:240px;max-height:220px;object-fit:contain;border-radius:12px;margin-top:7px"></a><a href="'+d+'" target="_blank" rel="noopener" style="display:block;margin-top:6px;color:inherit">⬇ Download '+n+'</a>';if(ty.indexOf("video/")===0)return '<video controls playsinline src="'+u+'" style="display:block;max-width:240px;max-height:220px;margin-top:7px"></video><a href="'+d+'" target="_blank" rel="noopener" style="display:block;margin-top:6px;color:inherit">⬇ Download '+n+'</a>';return '<a href="'+d+'" target="_blank" rel="noopener" style="display:block;margin-top:7px;color:inherit">📎 '+n+' · Download</a>';}
+function renderOrderWorkspace(){var o=WM_ORDER_OPEN;if(!o)return;var admin=isAdminRole(ME&&ME.role||"");var h='<div class="card anim" style="padding:16px;margin:8px 0"><div style="text-align:center;padding:12px 4px 18px"><div class="order-orbit"><div class="order-core">📦</div></div><div class="badge warn" style="margin-top:12px">'+esc(o.status||"processing")+'</div><h2 style="margin:9px 0 5px">'+(o.status==="delivered"?"Your order is delivered":"Your order is being processed")+'</h2><p class="muted">'+(o.status==="delivered"?"Your delivery files and messages are below.":"Please wait while our team prepares your product. If delivery is taking longer than expected, message the team below.")+'</p><div class="prog" style="margin:12px 0"><i style="width:'+(o.status==="delivered"?"100%":"72%")+'"></i></div><small class="muted">'+esc(o.order_code||o.id)+'</small></div><div class="sec"><h3 style="margin:0">Order chat & delivery</h3><button class="btn xs ghost" onclick="refreshOrderWorkspace()">Refresh</button></div><div id="wmOrderChat" style="min-height:70px">';
+WM_ORDER_MESSAGES.forEach(function(m){var own=(m.sender_type||"customer")===(admin?"admin":"customer");h+='<div class="chat '+(own?'me':'them')+'"><div class="who">'+(m.sender_type==="admin"?"Marketplace team":"Customer")+'</div><div class="bub">'+esc(m.body||"")+orderAttachmentHtml(m)+'<div class="t">'+supportDate(m.created_at)+'</div></div></div>';});
+h+='</div><div class="field"><textarea id="wmOrderText" rows="2" maxlength="4000" placeholder="'+(admin?"Write delivery instructions or a message…":"Message the marketplace team if your order is delayed…")+'"></textarea><input id="wmOrderFile" type="file" accept="*/*" style="margin-top:8px"></div><button class="btn" onclick="sendOrderWorkspaceMessage()">'+(admin?"Send message / delivery file":"Send message")+'</button>';
+if(admin)h+='<div class="field" style="margin-top:14px"><label>Order status</label><select id="wmOrderStatus"><option value="processing" '+(o.status==="processing"?"selected":"")+'>Processing</option><option value="delivered" '+(o.status==="delivered"?"selected":"")+'>Delivered</option><option value="cancelled" '+(o.status==="cancelled"?"selected":"")+'>Cancelled</option></select></div><button class="btn ghost" onclick="saveOrderWorkspaceStatus()">Update order status</button>';
+h+='<button class="btn ghost" style="margin-top:10px" onclick="closeOrderWorkspace()">Close</button></div>';openSheet(h);}
+async function openOrderWorkspace(id){try{var all=(WM_ACCOUNT_ACTIVITY&&WM_ACCOUNT_ACTIVITY.orders)||[];var o=all.find(function(x){return x.id===id;});if(!o&&isAdminRole(ME&&ME.role||""))o=WM_ORDER_ROWS.find(function(x){return x.id===id;});if(!o)throw new Error("Order not found. Refresh your order list.");WM_ORDER_OPEN=o;WM_ORDER_MESSAGES=await WMAuth.getOrderMessages(id);renderOrderWorkspace();}catch(e){toast(e.message||"Could not open order.");}}
+async function refreshOrderWorkspace(){if(!WM_ORDER_OPEN)return;try{WM_ORDER_MESSAGES=await WMAuth.getOrderMessages(WM_ORDER_OPEN.id);renderOrderWorkspace();}catch(e){toast(e.message||"Refresh failed.");}}
+async function sendOrderWorkspaceMessage(){if(WM_ORDER_BUSY||!WM_ORDER_OPEN)return;var el=document.getElementById("wmOrderText"),fi=document.getElementById("wmOrderFile"),body=el?el.value.trim():"",file=fi&&fi.files?fi.files[0]:null;if(!body&&!file){toast("Write a message or attach a file.");return;}WM_ORDER_BUSY=true;try{await WMAuth.sendOrderMessage(WM_ORDER_OPEN.id,body,file,isAdminRole(ME&&ME.role||"")?"admin":"customer");await refreshOrderWorkspace();toast("Message sent.");}catch(e){toast(e.message||"Message failed.");}finally{WM_ORDER_BUSY=false;}}
+async function saveOrderWorkspaceStatus(){if(!WM_ORDER_OPEN)return;var el=document.getElementById("wmOrderStatus");try{await WMAuth.updateOrderStatus(WM_ORDER_OPEN.id,el?el.value:"processing");WM_ORDER_OPEN.status=el?el.value:"processing";toast("Order status updated.");await refreshOrderWorkspace();}catch(e){toast(e.message||"Could not update status.");}}
+function closeOrderWorkspace(){WM_ORDER_OPEN=null;WM_ORDER_MESSAGES=[];closeSheet();}
+async function loadAdminOrders(force){if(WM_ORDER_LOADING||(!force&&WM_ORDER_ROWS.length))return;WM_ORDER_LOADING=true;WM_ORDER_ERROR="";try{WM_ORDER_ROWS=await WMAuth.getAdminOrders();}catch(e){WM_ORDER_ERROR=e.message||"Could not load orders.";}finally{WM_ORDER_LOADING=false;renderAdminOrderList();}}
+function renderAdminOrderList(){var b=document.getElementById("wmAdminOrderList");if(!b)return;if(WM_ORDER_ERROR){b.innerHTML='<div class="card" style="padding:12px">'+esc(WM_ORDER_ERROR)+'</div>';return;}if(!WM_ORDER_ROWS.length){b.innerHTML='<div class="empty">No orders found.</div>';return;}b.innerHTML=WM_ORDER_ROWS.map(function(o){var it=Array.isArray(o.items)?o.items:[];var label=it.length?(it[0].name||"Marketplace order"):"Marketplace order";return '<div class="card" style="padding:12px;margin:9px 0"><div class="row" style="justify-content:space-between"><b>'+esc(label)+'</b><span class="badge warn">'+esc(o.status||"processing")+'</span></div><div class="muted">'+esc(o.order_code||o.id)+' · '+money(o.total)+' '+esc(o.currency||"USD")+'</div><div class="muted">Customer ID: '+esc(String(o.user_id).slice(0,8))+' · '+dt(o.created_at)+'</div><button class="btn sm" style="margin-top:8px" onclick="openOrderWorkspace(\\''+esc(o.id)+'\\')">Open order chat & delivery</button></div>';}).join("");}
 var WM_ADMIN_TAB="deposits",WM_ADMIN_QUEUE=null,WM_ADMIN_LOADING=false,WM_ADMIN_ERROR="",WM_PAYMENT_METHODS=[],WM_PENDING_DEPOSIT_KEY=null,WM_PENDING_DEPOSIT_PROOF_PATH=null,WM_PENDING_WITHDRAWAL_KEY=null,WM_CREDIT_QUERY="",WM_CREDIT_USERS=[],WM_CREDIT_SELECTED=null,WM_CREDIT_ERROR="";
 function loadAdminWalletQueue(tab){WM_ADMIN_TAB=tab||"deposits";WM_ADMIN_LOADING=true;WM_ADMIN_ERROR="";render();WMAuth.getAdminWalletQueue().then(function(x){WM_ADMIN_QUEUE=x||{deposits:[],withdrawals:[]};}).catch(function(e){WM_ADMIN_ERROR=e.message;}).finally(function(){WM_ADMIN_LOADING=false;render();});}
 function openManualCredit(){WM_ADMIN_TAB="manual-credit";WM_CREDIT_QUERY="";WM_CREDIT_USERS=[];WM_CREDIT_SELECTED=null;WM_CREDIT_ERROR="";render();}
