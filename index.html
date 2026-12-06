@@ -1311,10 +1311,10 @@ function L(v){
 
 /* ---------------- roles ---------------- */
 var PERMKEYS = ["products","cats","users","orders","deposits","withdrawals","support","settings","team"];
-function isAdminRole(r){ return r === "main" || r === "equal" || r === "sub"; }
+function isAdminRole(r){ return r === "owner" || r === "main" || r === "equal" || r === "sub"; }
 function can(key){
   if (!ME) return false;
-  if (ME.role === "main" || ME.role === "equal") return true;
+  if (ME.role === "owner" || ME.role === "main" || ME.role === "equal") return true;
   if (ME.role === "sub"){
     var ps = ME.perms || [];
     for (var i=0;i<ps.length;i++){ if (ps[i] === key) return true; }
@@ -2226,7 +2226,7 @@ function adminTabs(){
   return out;
 }
 function vAdmin(){
- if(!ME||!(ME.role==="main"||ME.role==="equal"))return '<div class="pad"><div class="card" style="padding:16px">Administrator access required.</div></div>';
+ if(!ME||!(ME.role==="owner"||ME.role==="main"||ME.role==="equal"))return '<div class="pad"><div class="card" style="padding:16px">Administrator access required.</div></div>';
  var h='<div class="sec pad"><h2>Secure wallet administration</h2></div><div class="pad"><button class="btn secondary" onclick="setupTelegramWebhook()">Configure Telegram bot webhook</button><div class="tabs"><button class="tab" onclick="loadAdminWalletQueue(\'deposits\')">Deposits</button><button class="tab" onclick="loadAdminWalletQueue(\'withdrawals\')">Withdrawals</button><button class="tab" onclick="loadPaymentMethods()">Payment methods</button></div>';
  if(WM_ADMIN_ERROR)h+='<div class="card" style="padding:12px">'+esc(WM_ADMIN_ERROR)+'</div>';
  if(WM_ADMIN_TAB==="methods"){var ms=WM_PAYMENT_METHODS||[];h+='<p class="muted">These details are displayed to signed-in customers.</p>';
