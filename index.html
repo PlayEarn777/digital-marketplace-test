@@ -1383,9 +1383,11 @@ function closeSheet(){
 var ROUTE = {n:"home", a:null};
 var ATAB = "products";
 var HISTORY = [];
-var TABVIEWS = {home:1, cats:1, orders:1, wallet:1, me:1, referral:1, admin:1};
+var TABVIEWS = {home:1, cats:1, orders:1, wallet:1, me:1, referral:1};
 
 function go(n, a){
+  // The customer app must never expose the separate administrator workspace.
+  if (n === "admin"){ toast("Administrator workspace is separate."); return; }
   // remember where we came from so the back button can return there
   if (ROUTE.n !== n || ROUTE.a !== a){
     HISTORY.push({n:ROUTE.n, a:ROUTE.a});
@@ -1422,7 +1424,7 @@ function showBack(){
 function render(){
   var map = {
     home: vHome, cats: vCats, cat: vCat, product: vProduct, orders: vOrders,
-    wallet: vWallet, me: vMe, referral: vReferral, inbox: vInbox, admin: vAdmin, notifications: vNotifications,
+    wallet: vWallet, me: vMe, referral: vReferral, inbox: vInbox, notifications: vNotifications,
     datagen: vDataGen
   };
   var fn = map[ROUTE.n] || vHome;
@@ -1430,7 +1432,6 @@ function render(){
   paintNav(); refresh(); showBack();
   if (ROUTE.n === "home") startSpot();
   if (ROUTE.n === "inbox") loadCustomerSupport(false);
-  if (ROUTE.n === "admin"){ loadAdminSupport(false); loadAdminOrders(false); }
   if (ME) refreshNotificationCount();
   if (ROUTE.n === "notifications") loadNotifications();
 }
@@ -1442,8 +1443,7 @@ function paintNav(){
     {k:"wallet", e:"\uD83D\uDCB3", r:"wallet"},
     {k:"me", e:"\uD83D\uDC64", r:"me"}
   ];
-  if (isAdminRole(ME ? ME.role : "")) items.splice(4, 0, {k:"admin", e:"\u2699\uFE0F", r:"admin"});
-  else items.splice(4, 0, {k:"navrefer", e:"\uD83C\uDF81", r:"referral"});
+  items.splice(4, 0, {k:"navrefer", e:"\uD83C\uDF81", r:"referral"});
   var h = "";
   for (var i=0;i<items.length;i++){
     var x = items[i];
@@ -1641,17 +1641,6 @@ function vHome(){
       '<button class="btn ghost" onclick="AUTHMODE=\'login\';go(\'me\')">' + t("signin") + '</button></div></div></div>';
   }
   h += '<div id="spotBox">' + spotHtml(live[spotI % Math.max(live.length,1)]) + '</div>';
-
-  if (isAdminRole(ME ? ME.role : "")){
-    h += '<div class="pad" style="margin-top:12px"><div class="card" style="padding:11px">' +
-      '<div class="row" style="justify-content:space-between"><b style="font-size:12.5px">\u2699\uFE0F ' + t("panel") + '</b>' +
-      '<button class="btn xs" onclick="go(\'admin\')">' + t("edit") + '</button></div>' +
-      '<div class="grid3" style="margin-top:9px">' +
-      '<div class="stat"><b>' + API.users().length + '</b><span>' + t("users") + '</span></div>' +
-      '<div class="stat"><b>' + API.orders().length + '</b><span>' + t("orders") + '</span></div>' +
-      '<div class="stat"><b>' + prods.length + '</b><span>' + t("products") + '</span></div>' +
-      '</div></div></div>';
-  }
 
   h += '<div class="sec pad"><h2>' + t("cats") + '</h2><span class="more" onclick="go(\'cats\')">' + t("viewall") + '</span></div><div class="cats">';
   for (var c=0;c<Math.min(cats.length,6);c++){
@@ -1977,8 +1966,7 @@ function vMe(){
     return h2 + '</div></div>';
   }
   var st = API.set();
-  var rl = ME.role === "main" ? t("mainadmin") : (ME.role === "equal" ? t("equal") :
-    (ME.role === "sub" ? t("subadmin") : (ME.role === "reseller" ? t("resellerrole") : t("userrole"))));
+  var rl = t("userrole");
   var h = '<div class="sec pad" style="margin-top:16px"><h2>' + t("me") + '</h2></div><div class="pad">';
   h += '<div class="card anim" style="padding:17px;text-align:center">' +
     '<div class="zoom" style="width:66px;height:66px;border-radius:22px;margin:0 auto 10px;display:grid;' +
@@ -1997,10 +1985,7 @@ function vMe(){
   h += '<div class="rc" onclick="chgPass()"><div class="ic">\uD83D\uDD11</div><div class="g"><b>' + t("chgpass") + '</b></div><div class="chev">\u203A</div></div>';
   h += '<div class="rc" onclick="toggleLang()"><div class="ic">\uD83C\uDF10</div><div class="g"><b>' + t("lang") + '</b>' +
     '<small>' + (LANG === "en" ? "English" : "\u4E2D\u6587") + '</small></div><div class="chev">\u203A</div></div>';
-  if (isAdminRole(ME.role)) h += '<div class="rc" onclick="go(\'admin\')" style="border-color:rgba(0,224,255,.45)">' +
-    '<div class="ic">\u2699\uFE0F</div><div class="g"><b>' + t("panel") + '</b></div><div class="chev">\u203A</div></div>';
   h += '<button class="btn dark" style="margin-top:13px" onclick="logout()">' + t("logout") + '</button>';
-  if(ME.role!=="main"&&ME.role!=="equal") h += '<div class="card" style="padding:14px;margin-top:12px"><b>Initial owner setup</b><p class="muted">Only the first authorized account can claim marketplace ownership. Enter the private setup secret you saved in Supabase. Never share it in chat.</p><div class="field"><label>Owner setup secret</label><input id="wmOwnerSecret" type="password" autocomplete="off" maxlength="512"></div><button class="btn secondary" onclick="claimMarketplaceOwner()">Claim initial owner</button></div>';
   h += '<div class="card" style="padding:14px;margin-top:12px"><b>Telegram account</b><div class="muted" id="wmTelegramStatus">Not connected to marketplace account</div><button class="btn secondary" style="margin-top:10px" onclick="linkTelegramAccount()">Connect Telegram</button></div>';
   h += '<div class="foot">Telegram: ' + (ME.tg ? esc(ME.tg) : (tgUser ? esc(tgUser.id) : "-")) + '</div></div>';
   return h;
