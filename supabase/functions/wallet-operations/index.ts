@@ -52,9 +52,12 @@ Deno.serve(async (req: Request) => {
     if (proof !== undefined && proof !== null && (typeof proof !== "string" || !proof.startsWith(userId + "/") || proof.includes("..") || proof.length > 500)) return reply(400, { error: "Invalid proof file path" });
     const reference = body.payment_reference;
     if (reference !== undefined && reference !== null && (typeof reference !== "string" || reference.length > 180)) return reply(400, { error: "Invalid payment reference" });
+    const customerMessage = body.customer_message;
+    if (customerMessage !== undefined && customerMessage !== null && (typeof customerMessage !== "string" || customerMessage.length > 1000)) return reply(400, { error: "Deposit message must be 1000 characters or fewer" });
     result = await admin.rpc("server_create_deposit", {
       p_user_id: userId, p_amount: body.amount, p_payment_method: body.payment_method,
       p_payment_reference: reference ?? null, p_proof_path: proof ?? null, p_request_key: body.request_key,
+      p_customer_message: customerMessage ?? null,
     });
   } else if (action === "create_withdrawal") {
     if (!validAmount(body.amount) || typeof body.payment_method !== "string" || !body.payment_method.trim() || body.payment_method.length > 60 ||
