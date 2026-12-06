@@ -2267,7 +2267,10 @@ async function claimMarketplaceOwner(){
  try{await WMAuth.claimInitialOwner(secret);toast("Owner setup completed. Sign out and sign in again to refresh permissions.");await WMServerSession.signOut();ME=null;render();}
  catch(e){toast(e.message||"Owner setup failed.");}
 }
+var WM_TG_LINK_BUSY=false;
 async function linkTelegramAccount(){
+ if(WM_TG_LINK_BUSY)return;
+ WM_TG_LINK_BUSY=true;
  try{
   var state=await WMAuth.getTelegramLinkStatus();
   if(state&&state.linked){
@@ -2275,9 +2278,11 @@ async function linkTelegramAccount(){
    return;
   }
   var r=await WMAuth.createTelegramLink();
+  if(!r||!r.token)throw new Error("The server did not return a Telegram connection link. Please try again.");
   var link="https://t.me/marketplacesellbot?start="+encodeURIComponent(r.token);
   openSheet('<h2>Connect Telegram</h2><p>Open the bot using this one-time link. It expires in 10 minutes.</p><a class="btn" target="_blank" rel="noopener" href="'+esc(link)+'">Open Telegram bot</a><p class="muted">After the bot confirms linking, return to your profile and tap this button again to check the connection.</p>');
  }catch(e){toast(e.message||"Could not create Telegram link.");}
+ finally{WM_TG_LINK_BUSY=false;}
 }
 async function setupTelegramWebhook(){if(!confirm("Configure the Telegram bot webhook now?"))return;try{await WMAuth.setupTelegramWebhook();toast("Telegram webhook configured.");}catch(e){toast(e.message||"Webhook setup failed. Check TELEGRAM_WEBHOOK_SECRET.");}}
 var WM_ADMIN_TAB="deposits",WM_ADMIN_QUEUE=null,WM_ADMIN_LOADING=false,WM_ADMIN_ERROR="",WM_PAYMENT_METHODS=[],WM_PENDING_DEPOSIT_KEY=null,WM_PENDING_DEPOSIT_PROOF_PATH=null,WM_PENDING_WITHDRAWAL_KEY=null;
