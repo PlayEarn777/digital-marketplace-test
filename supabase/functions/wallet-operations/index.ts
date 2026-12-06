@@ -94,6 +94,12 @@ Deno.serve(async (req: Request) => {
     else if (!pathResult.data) return reply(404, { error: "No proof file attached" });
     else { const signed = await admin.storage.from("marketplace-private").createSignedUrl(pathResult.data, 90);
       if (signed.error) result = signed; else return reply(200, { ok: true, data: { signed_url: signed.data.signedUrl } }); }
+  } else if (action === "search_wallet_users") {
+    if (typeof body.query !== "string" || body.query.trim().length < 2 || body.query.length > 80) return reply(400, { error: "Enter at least 2 characters to search" });
+    result = await admin.rpc("server_search_wallet_users", { p_actor_id: userId, p_query: body.query.trim() });
+  } else if (action === "admin_credit_wallet") {
+    if (!isUuid(body.user_id) || !validAmount(body.amount) || typeof body.reason !== "string" || !body.reason.trim() || body.reason.length > 200) return reply(400, { error: "Check customer, amount and reason" });
+    result = await admin.rpc("server_adjust_wallet_balance", { p_actor_id: userId, p_user_id: body.user_id, p_amount: body.amount, p_reason: body.reason.trim() });
   } else if (action === "review_deposit") {
     if (!isUuid(body.deposit_id) || !["approve", "reject"].includes(String(body.decision))) return reply(400, { error: "Invalid deposit review" });
     result = await admin.rpc("server_review_deposit", { p_actor_id: userId, p_deposit_id: body.deposit_id, p_decision: body.decision });
@@ -106,7 +112,7 @@ Deno.serve(async (req: Request) => {
     const message = result.error.message || "";
     const safeMessages = ["Insufficient wallet balance", "Deposit already reviewed", "Withdrawal is not pending",
       "Only approved withdrawals can be marked paid", "Withdrawal cannot be rejected", "Administrator access required",
-      "Request key already used for a different deposit", "Request key already used for a different withdrawal", "Invalid payment method fields", "Payment methods must be an array", "Too many payment methods", "Payment method IDs must be unique", "Deposit not found"];
+      "Request key already used for a different deposit", "Request key already used for a different withdrawal", "Invalid payment method fields", "Payment methods must be an array", "Too many payment methods", "Payment method IDs must be unique", "Deposit not found", "Customer not found", "Enter at least 2 characters to search", "Enter a valid credit amount (maximum 1,000,000; 2 decimal places)", "Enter a reason (maximum 200 characters)"];
     const safe = safeMessages.find((item) => message.includes(item));
     return reply(safe ? 409 : 400, { error: safe || "Request could not be processed" });
   }
