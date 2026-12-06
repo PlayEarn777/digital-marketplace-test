@@ -258,12 +258,18 @@ video,.vph{width:100%;border-radius:18px;border:1px solid var(--line);background
  display:grid;place-items:center;font-size:11px;font-weight:900;color:#06050d;
  background:linear-gradient(140deg,var(--a2),var(--a1))}
 .foot{text-align:center;color:var(--dim);font-size:10.5px;padding:24px 14px 8px;line-height:1.8}
-.chat{display:flex;margin-bottom:7px}
-.chat.me{justify-content:flex-end}
-.bub{max-width:82%;padding:10px 12px;border-radius:15px;font-size:12.5px;line-height:1.5}
-.chat.me .bub{background:linear-gradient(130deg,var(--a1),var(--a2));color:#06050d;font-weight:600}
-.chat.them .bub{background:rgba(255,255,255,.08);border:1px solid var(--line)}
-.bub .t{font-size:9px;opacity:.7;margin-top:4px}
+.chat{display:flex;flex-direction:column;margin:12px 0;max-width:100%}
+.chat.me{align-items:flex-end}.chat.them{align-items:flex-start}
+.chat .who{font-size:9px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;margin:0 8px 4px;color:var(--dim)}
+.bub{max-width:82%;padding:11px 13px;border-radius:16px;font-size:12.5px;line-height:1.5;box-shadow:0 5px 16px rgba(0,0,0,.16)}
+.chat.me .bub{background:linear-gradient(135deg,#7655ff,#a65cff);color:#fff;border:1px solid rgba(202,182,255,.35);border-bottom-right-radius:5px;font-weight:600}
+.chat.them .bub{background:linear-gradient(135deg,rgba(0,195,180,.18),rgba(0,224,255,.09));color:#eaffff;border:1px solid rgba(0,224,255,.32);border-bottom-left-radius:5px}
+.bub .t{font-size:9px;opacity:.72;margin-top:5px}
+.notify-dot{position:absolute;top:-3px;right:3px;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#ff4568;color:white;font-size:10px;font-weight:900;display:grid;place-items:center;border:2px solid #090716}
+.notif-row{display:flex;gap:11px;align-items:flex-start;padding:13px;margin:9px 0;border-radius:16px;background:var(--glass);border:1px solid var(--line)}
+.notif-row.unread{border-color:rgba(0,224,255,.42);background:linear-gradient(110deg,rgba(0,224,255,.10),rgba(123,92,255,.08))}
+.notif-num{width:27px;height:27px;flex:0 0 auto;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--a2),var(--a1));color:#070611;font-weight:900;font-size:11px}
+.notif-content{flex:1;min-width:0}.notif-content b{font-size:12.5px;display:block}.notif-content p{font-size:11.5px;color:var(--dim);margin:4px 0;line-height:1.5}
 .stat{padding:12px;border-radius:15px;text-align:center;background:var(--glass);border:1px solid var(--line)}
 .stat b{display:block;font-size:18px;font-weight:900;background:linear-gradient(100deg,var(--a2),var(--a1));
  -webkit-background-clip:text;background-clip:text;color:transparent}
@@ -288,6 +294,7 @@ video,.vph{width:100%;border-radius:18px;border:1px solid var(--line);background
       </div>
     </div>
     <button class="balchip" onclick="go('wallet')">$<span id="balVal">0.00</span></button>
+    <button class="ico" id="notificationBell" onclick="go('notifications')" aria-label="Notifications" style="position:relative">♧<span id="notificationCount" class="notify-dot" style="display:none">0</span></button>
     <button class="ico" id="langBtn" onclick="toggleLang()">EN</button>
   </header>
   <main id="view"></main>
@@ -1415,7 +1422,7 @@ function showBack(){
 function render(){
   var map = {
     home: vHome, cats: vCats, cat: vCat, product: vProduct, orders: vOrders,
-    wallet: vWallet, me: vMe, referral: vReferral, inbox: vInbox, admin: vAdmin,
+    wallet: vWallet, me: vMe, referral: vReferral, inbox: vInbox, admin: vAdmin, notifications: vNotifications,
     datagen: vDataGen
   };
   var fn = map[ROUTE.n] || vHome;
@@ -1424,6 +1431,8 @@ function render(){
   if (ROUTE.n === "home") startSpot();
   if (ROUTE.n === "inbox") loadCustomerSupport(false);
   if (ROUTE.n === "admin") loadAdminSupport(false);
+  if (ME) refreshNotificationCount();
+  if (ROUTE.n === "notifications") loadNotifications();
 }
 function paintNav(){
   var items = [
