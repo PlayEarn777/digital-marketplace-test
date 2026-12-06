@@ -1891,7 +1891,12 @@ function vWallet(){
       h += '<div class="rc"><div class="ic">' + (amount < 0 ? '↗' : '↙') + '</div><div class="g"><b>' + esc(x.description || x.transaction_type || "Wallet transaction") + '</b><small>' + esc(x.created_at ? new Date(x.created_at).toLocaleString() : "") + '</small></div><b>' + money(amount) + '</b></div>';
     }
     var deps = WM_ACCOUNT_ACTIVITY.deposits || [], wds = WM_ACCOUNT_ACTIVITY.withdrawals || [];
-    h += '<div class="muted" style="margin-top:12px">Deposit requests: ' + deps.length + ' · Withdrawal requests: ' + wds.length + '</div>';
+    h += '<div class="sec"><h2>Deposit requests</h2></div>';
+    if(!deps.length)h+='<div class="empty">No deposit requests yet.</div>';
+    for(var d=0;d<deps.length;d++){var dp=deps[d];h+='<div class="card" style="padding:12px;margin:8px 0"><div class="row" style="justify-content:space-between"><b>'+esc(dp.payment_method||"Deposit")+'</b><span class="badge '+(dp.status==="approved"?"success":dp.status==="rejected"?"danger":"warn")+'">'+esc(dp.status||"pending")+'</span></div><div style="font-size:18px;font-weight:800;margin-top:5px">'+money(dp.amount)+' '+esc(dp.currency||"USD")+'</div>'+(dp.payment_reference?'<div class="muted">Reference: '+esc(dp.payment_reference)+'</div>':'')+'<small class="muted">'+esc(dp.created_at?new Date(dp.created_at).toLocaleString():"")+'</small>'+(dp.reviewed_at?'<div class="muted">Reviewed: '+esc(new Date(dp.reviewed_at).toLocaleString())+'</div>':'')+'</div>';}
+    h += '<div class="sec"><h2>Withdrawal requests</h2></div>';
+    if(!wds.length)h+='<div class="empty">No withdrawal requests yet.</div>';
+    for(var w=0;w<wds.length;w++){var wd=wds[w];h+='<div class="card" style="padding:12px;margin:8px 0"><div class="row" style="justify-content:space-between"><b>'+esc(wd.payment_method||"Withdrawal")+'</b><span class="badge '+(wd.status==="paid"?"success":wd.status==="rejected"?"danger":"warn")+'">'+esc(wd.status||"pending")+'</span></div><div style="font-size:18px;font-weight:800;margin-top:5px">'+money(wd.amount)+' '+esc(wd.currency||"USD")+'</div><div class="muted" style="overflow-wrap:anywhere">Destination: '+esc(wd.destination||"")+'</div><small class="muted">'+esc(wd.created_at?new Date(wd.created_at).toLocaleString():"")+'</small>'+(wd.reviewed_at?'<div class="muted">Reviewed: '+esc(new Date(wd.reviewed_at).toLocaleString())+'</div>':'')+'</div>';}
   }
   return h + '</div>';
 }
@@ -1912,8 +1917,11 @@ async function subDep(){
  if(amount<=0||!method){toast("Enter the amount and payment method.");if(btn)btn.disabled=false;return;}
  if(file&&!WM_PENDING_DEPOSIT_PROOF_PATH)WM_PENDING_DEPOSIT_PROOF_PATH=await window.WMAuth.uploadDepositProof(file,WM_PENDING_DEPOSIT_KEY);
  await window.WMAuth.createDeposit({amount:amount,paymentMethod:method,paymentReference:reference,proofPath:WM_PENDING_DEPOSIT_PROOF_PATH,requestKey:WM_PENDING_DEPOSIT_KEY});
- WM_PENDING_DEPOSIT_KEY=null;WM_PENDING_DEPOSIT_PROOF_PATH=null;closeSheet();ME=await window.WMServerSession.refresh();WM_ACCOUNT_ACTIVITY=await window.WMServerSession.getActivity(50);WM_ACTIVITY_ERROR="";
- toast("Deposit request submitted. It remains pending until reviewed.");buzz("ok");render();
+ WM_PENDING_DEPOSIT_KEY=null;WM_PENDING_DEPOSIT_PROOF_PATH=null;closeSheet();
+ toast("Deposit request submitted successfully. It is pending admin review.");buzz("ok");
+ try{ME=await window.WMServerSession.refresh();}catch(refreshError){console.warn("Profile refresh after deposit failed:",refreshError);}
+ try{WM_ACCOUNT_ACTIVITY=await window.WMServerSession.getActivity(50);WM_ACTIVITY_ERROR="";}catch(activityError){WM_ACTIVITY_ERROR="Request saved. Wallet history could not refresh; tap Retry.";console.warn("Wallet history refresh after deposit failed:",activityError);}
+ render();
  }catch(e){toast(e.message||"Deposit request failed.");if(btn)btn.disabled=false;}
 }
 function wdSheet(){
@@ -1925,8 +1933,11 @@ async function subWd(){
  try{var amount=Number($("#wAmt").value||0),method=$("#wM").value.trim(),destination=$("#wA").value.trim();
  if(amount<=0||!method||!destination){toast("Complete all withdrawal fields.");if(btn)btn.disabled=false;return;}
  await window.WMAuth.createWithdrawal({amount:amount,paymentMethod:method,destination:destination,requestKey:WM_PENDING_WITHDRAWAL_KEY});
- WM_PENDING_WITHDRAWAL_KEY=null;closeSheet();ME=await window.WMServerSession.refresh();WM_ACCOUNT_ACTIVITY=await window.WMServerSession.getActivity(50);WM_ACTIVITY_ERROR="";
- toast("Withdrawal request submitted.");buzz("ok");render();
+ WM_PENDING_WITHDRAWAL_KEY=null;closeSheet();
+ toast("Withdrawal request submitted successfully.");buzz("ok");
+ try{ME=await window.WMServerSession.refresh();}catch(refreshError){console.warn("Profile refresh after withdrawal failed:",refreshError);}
+ try{WM_ACCOUNT_ACTIVITY=await window.WMServerSession.getActivity(50);WM_ACTIVITY_ERROR="";}catch(activityError){WM_ACTIVITY_ERROR="Request saved. Wallet history could not refresh; tap Retry.";console.warn("Wallet history refresh after withdrawal failed:",activityError);}
+ render();
  }catch(e){toast(e.message||"Withdrawal request failed.");if(btn)btn.disabled=false;}
 }
 
