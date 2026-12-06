@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
-const SUPABASE_URL = "https://svnhtntphdbmcyshrcgk.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_tMI1eO5SGgRL8pWt8GJpzQ_ne3k4Lsy";
+const SUPABASE_URL = "https://xsplpdmycgzknpjujxes.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_F63PGutizwy3D1-GU6LoFw_bpvwQb9a";
 const PROFILE_SETUP_URL = SUPABASE_URL + "/functions/v1/profile-setup";
 const CURRENT_PROFILE_URL = SUPABASE_URL + "/functions/v1/current-profile";
 const ACCOUNT_ACTIVITY_URL = SUPABASE_URL + "/functions/v1/account-activity";
@@ -10,7 +10,7 @@ const WALLET_OPERATIONS_URL = SUPABASE_URL + "/functions/v1/wallet-operations";
 const TELEGRAM_ACCOUNT_URL = SUPABASE_URL + "/functions/v1/telegram-account";
 const TELEGRAM_WEBHOOK_SETUP_URL = SUPABASE_URL + "/functions/v1/telegram-webhook-setup";
 const OWNER_BOOTSTRAP_URL = SUPABASE_URL + "/functions/v1/owner-bootstrap";
-const REDIRECT_URL = "https://playearn777.github.io/digital-marketplace/";
+const REDIRECT_URL = "https://playearn777.github.io/digital-marketplace-test/";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
