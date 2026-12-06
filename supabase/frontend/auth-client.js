@@ -196,6 +196,8 @@ export const WMAuth = {
   async walletAction(payload) { const session=await currentSession(); if(!session?.access_token)throw new Error("Sign in required."); const result=await postWithToken(WALLET_OPERATIONS_URL,session.access_token,payload); return result.data; },
   async getPaymentMethods() { return (await this.walletAction({action:"get_payment_methods"}))||[]; },
   async getAdminWalletQueue() { return this.walletAction({action:"get_admin_wallet_queue"}); },
+  async searchWalletUsers(query) { return this.walletAction({action:"search_wallet_users",query}); },
+  async adminCreditWallet(userId,amount,reason) { return this.walletAction({action:"admin_credit_wallet",user_id:userId,amount:Number(amount),reason}); },
   async reviewDeposit(id,decision) { return this.walletAction({action:"review_deposit",deposit_id:id,decision}); },
   async reviewWithdrawal(id,decision) { return this.walletAction({action:"review_withdrawal",withdrawal_id:id,decision}); },
   async savePaymentMethods(methods) { return this.walletAction({action:"save_payment_methods",methods}); },
