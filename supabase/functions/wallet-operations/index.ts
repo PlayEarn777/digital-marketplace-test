@@ -100,6 +100,35 @@ Deno.serve(async (req: Request) => {
   } else if (action === "admin_credit_wallet") {
     if (!isUuid(body.user_id) || !validAmount(body.amount) || typeof body.reason !== "string" || !body.reason.trim() || body.reason.length > 200) return reply(400, { error: "Check customer, amount and reason" });
     result = await admin.rpc("server_adjust_wallet_balance", { p_actor_id: userId, p_user_id: body.user_id, p_amount: body.amount, p_reason: body.reason.trim() });
+  } else if (action === "admin_customer_details") {
+    if (!isUuid(body.user_id)) return reply(400, { error: "Invalid customer" });
+    const allowed = await admin.rpc("server_is_wallet_admin", { p_user_id: userId });
+    if (allowed.error || allowed.data !== true) return reply(403, { error: "Administrator access required" });
+    const [userResult, profileResult, walletResult] = await Promise.all([
+      admin.auth.admin.getUserById(body.user_id),
+      admin.from("profiles").select("id,username,display_name,telegram_id,referral_code,created_at").eq("id", body.user_id).maybeSingle(),
+      admin.from("wallet_accounts").select("balance").eq("user_id", body.user_id).maybeSingle()
+    ]);
+    if (userResult.error || !userResult.data?.user || profileResult.error || !profileResult.data) return reply(404, { error: "Customer not found" });
+    return reply(200, { ok: true, data: { email: userResult.data.user.email ?? null, profile: profileResult.data, balance: walletResult.data?.balance ?? 0 } });
+  } else if (action === "admin_message_customer") {
+    if (!isUuid(body.user_id) || typeof body.message !== "string" || !body.message.trim() || body.message.length > 10000) return reply(400, { error: "Enter a customer and message (maximum 10,000 characters)" });
+    const allowed = await admin.rpc("server_is_wallet_admin", { p_user_id: userId });
+    if (allowed.error || allowed.data !== true) return reply(403, { error: "Administrator access required" });
+    const customer = await admin.from("profiles").select("id").eq("id", body.user_id).maybeSingle();
+    if (customer.error || !customer.data) return reply(404, { error: "Customer not found" });
+    let thread = await admin.from("support_threads").select("id").eq("user_id", body.user_id).in("status", ["open","pending"]).order("updated_at", {ascending:false}).limit(1).maybeSingle();
+    if (thread.error) return reply(400, { error: "Could not open customer conversation" });
+    let threadId = thread.data?.id;
+    if (!threadId) {
+      const created = await admin.from("support_threads").insert({ user_id: body.user_id, subject: "Message from marketplace admin", status: "open" }).select("id").single();
+      if (created.error) return reply(400, { error: "Could not create customer conversation" });
+      threadId = created.data.id;
+    }
+    const sent = await admin.from("support_messages").insert({ thread_id: threadId, sender_id: userId, sender_type: "admin", body: body.message.trim() }).select("id").single();
+    if (sent.error) return reply(400, { error: "Message could not be sent" });
+    await admin.from("support_threads").update({ updated_at: new Date().toISOString(), status: "open" }).eq("id", threadId);
+    return reply(200, { ok: true, data: { thread_id: threadId, message_id: sent.data.id } });
   } else if (action === "review_deposit") {
     if (!isUuid(body.deposit_id) || !["approve", "reject"].includes(String(body.decision))) return reply(400, { error: "Invalid deposit review" });
     result = await admin.rpc("server_review_deposit", { p_actor_id: userId, p_deposit_id: body.deposit_id, p_decision: body.decision });
