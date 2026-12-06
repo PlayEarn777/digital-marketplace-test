@@ -280,6 +280,35 @@ video,.vph{width:100%;border-radius:18px;border:1px solid var(--line);background
 .sw.on:after{transform:translateX(19px)}
 .zoom{animation:pop .35s cubic-bezier(.2,.9,.2,1) both}
 </style>
+
+<style id="premium-marketplace-refresh">
+:root{--bg:#070b12;--ink:#eff8ff;--dim:#9aabc0;--a1:#8b5cf6;--a2:#35e0d0;--a3:#b28cff;--glass:rgba(16,28,43,.72);--glass2:rgba(31,49,69,.82);--line:rgba(148,190,220,.16);--sh:0 18px 48px rgba(0,0,0,.34)}
+body{background-color:var(--bg)}
+.bg{background:radial-gradient(1000px 650px at 90% -10%,rgba(139,92,246,.23),transparent 62%),radial-gradient(900px 620px at -12% 20%,rgba(53,224,208,.16),transparent 62%),radial-gradient(700px 500px at 50% 110%,rgba(178,140,255,.12),transparent 65%),#070b12}
+.bg:after{background-size:54px 54px;opacity:.72}
+#app{max-width:1180px}
+header{padding:13px 20px;background:linear-gradient(180deg,rgba(7,11,18,.96),rgba(7,11,18,.72))}
+.hero{border-color:rgba(105,231,221,.22);background:linear-gradient(125deg,rgba(139,92,246,.25),rgba(53,224,208,.13) 55%,rgba(178,140,255,.16));box-shadow:0 20px 55px rgba(0,0,0,.28)}
+.card{transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease}
+.card:hover{transform:translateY(-4px);border-color:rgba(53,224,208,.38);box-shadow:0 20px 45px rgba(0,0,0,.38),0 0 26px rgba(53,224,208,.07)}
+.btn{background:linear-gradient(115deg,#8b5cf6,#35cfc5);box-shadow:0 12px 30px rgba(53,207,197,.16)}
+.btn:focus-visible,button:focus-visible{outline:2px solid #65f1e4;outline-offset:3px}
+.stat{backdrop-filter:blur(16px);transition:transform .2s,border-color .2s}
+.stat:hover{transform:translateY(-3px);border-color:rgba(53,224,208,.38)}
+nav{width:min(100%,1180px);left:50%;right:auto;transform:translateX(-50%);border:1px solid rgba(148,190,220,.12);border-bottom:0;border-radius:18px 18px 0 0}
+nav button.on{color:#78f5e8}
+@media(min-width:720px){
+ #app{padding-left:20px;padding-right:20px;padding-bottom:112px}
+ .prods{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding-left:20px;padding-right:20px}
+ .grid2{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+ .grid3{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+ .hero{margin:22px 20px 0;padding:28px 32px}
+ .sec{margin-top:28px;padding-left:6px;padding-right:6px}
+}
+@media(min-width:1080px){.prods{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:520px){#app{max-width:580px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
 </head>
 <body>
 <div class="bg"><i></i><i></i><i></i></div>
