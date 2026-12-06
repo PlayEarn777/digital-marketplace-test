@@ -48,8 +48,6 @@ Deno.serve(async (req: Request) => {
         !methodsResult.data.some((item: Record<string, unknown>) => item.active === true && item.name === body.payment_method)) {
       return reply(400, { error: "Select an active payment method" });
     }
-    const methodsResult = await admin.rpc("server_get_payment_methods");
-    if (methodsResult.error || !Array.isArray(methodsResult.data) || !methodsResult.data.some((item: Record<string, unknown>) => item.active === true && item.name === body.payment_method)) return reply(400, { error: "Select an active payment method" });
     const proof = body.proof_path;
     if (proof !== undefined && proof !== null && (typeof proof !== "string" || !proof.startsWith(userId + "/") || proof.includes("..") || proof.length > 500)) return reply(400, { error: "Invalid proof file path" });
     const reference = body.payment_reference;
