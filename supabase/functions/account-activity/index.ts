@@ -27,7 +27,7 @@ Deno.serve(async (req: Request) => {
   if (!PROJECT_URL || !SERVICE_ROLE_KEY) return respond({ error: "Service unavailable" }, 503);
 
   const authorization = req.headers.get("Authorization") ?? "";
-  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match) return respond({ error: "Authentication required" }, 401);
 
   try {
