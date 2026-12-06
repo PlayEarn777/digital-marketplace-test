@@ -1825,13 +1825,10 @@ async function buy(pid){
     var code = result.order_code || result.order_id;
     // The purchase RPC has committed the order and wallet debit. Never report a
     // later profile/catalog refresh problem as a failed purchase.
-    openSheet('<h2 style="margin:6px 0 10px;font-size:17px">\u2705 '+t("orderplaced")+'</h2>'+
-      '<div class="field"><label>'+t("orderid")+'</label><div class="copy"><span>'+esc(code)+'</span>'+
-      '<button class="btn xs" onclick="copyTxt(\\''+esc(code)+'\\')">'+t("copy")+'</button></div></div>'+
-      '<div class="card" style="padding:12px;margin:12px 0"><b>'+esc(L(p.name))+'</b><div class="muted">'+quantity+' × '+money(result.unit_price)+' = '+money(result.total)+'</div>'+
-      '<span class="badge warn">'+esc(result.status || "processing")+'</span></div>'+
-      '<p class="muted">Your order was placed. Wallet and order details will refresh in the background.</p>'+
-      '<button class="btn" onclick="closeSheet();openOrderWorkspace(\\''+esc(result.order_id)+'\\')">Open order delivery & chat</button><button class="btn ghost" style="margin-top:8px" onclick="closeSheet();go(\\'home\\')">OK</button>');
+    WM_ORDER_OPEN = {id:result.order_id,order_code:code,status:result.status||"processing",total:result.total,currency:"USD"};
+    WM_ORDER_MESSAGES = [];
+    renderOrderWorkspace();
+    window.WMAuth.getOrderMessages(result.order_id).then(function(messages){if(WM_ORDER_OPEN&&WM_ORDER_OPEN.id===result.order_id){WM_ORDER_MESSAGES=messages;renderOrderWorkspace();}}).catch(function(e){console.warn("Order chat is temporarily unavailable:",e);});
     buzz("ok");
     try{
       ME = await window.WMServerSession.refresh();
