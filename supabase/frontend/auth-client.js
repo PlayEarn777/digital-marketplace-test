@@ -207,15 +207,16 @@ export const WMAuth = {
   async createTelegramLink() { const session=await currentSession(); if(!session?.access_token)throw new Error("Sign in required."); const r=await postWithToken(TELEGRAM_ACCOUNT_URL,session.access_token,{action:"create_link"}); return r.data; },
   async getTelegramLinkStatus() { const session=await currentSession(); if(!session?.access_token)return {linked:false}; const r=await postWithToken(TELEGRAM_ACCOUNT_URL,session.access_token,{action:"status"}); return r.data||{linked:false}; },
   async setupTelegramWebhook() { const session=await currentSession(); if(!session?.access_token)throw new Error("Sign in required."); return postWithToken(TELEGRAM_WEBHOOK_SETUP_URL,session.access_token,{}); },
-  async createDeposit({ amount, paymentMethod, paymentReference, proofPath, requestKey }) {
+  async createDeposit({ amount, paymentMethod, paymentReference, proofPath, customerMessage, requestKey }) {
     const session = await currentSession();
     if (!session?.access_token || !session.user?.id) throw new Error("Sign in before requesting a deposit.");
-    const value = Number(amount), method = String(paymentMethod || "").trim();
+    const value = Number(amount), method = String(paymentMethod || "").trim(), note = String(customerMessage || "").trim();
     if (!Number.isFinite(value) || value <= 0 || value > 1000000 || Math.abs(Math.round(value * 100) - value * 100) > 1e-8) throw new Error("Enter a valid amount in USD.");
     if (!method || method.length > 60) throw new Error("Enter a payment method.");
+    if (note.length > 1000) throw new Error("Message must be 1000 characters or fewer.");
     if (typeof requestKey !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestKey)) throw new Error("Invalid deposit request key.");
     if (proofPath && (typeof proofPath !== "string" || !proofPath.startsWith(session.user.id + "/" + requestKey + "/") || proofPath.includes("..") || proofPath.length > 500)) throw new Error("Invalid proof file path.");
-    const result = await postWithToken(WALLET_OPERATIONS_URL, session.access_token, { action: "create_deposit", amount: value, payment_method: method, payment_reference: paymentReference ? String(paymentReference).trim().slice(0,180) : null, proof_path: proofPath || null, request_key: requestKey });
+    const result = await postWithToken(WALLET_OPERATIONS_URL, session.access_token, { action: "create_deposit", amount: value, payment_method: method, payment_reference: paymentReference ? String(paymentReference).trim().slice(0,180) : null, proof_path: proofPath || null, customer_message: note || null, request_key: requestKey });
     return { ...(result.data || {}), proof_path: proofPath || null };
   },
   async createWithdrawal({ amount, paymentMethod, destination, requestKey }) {
