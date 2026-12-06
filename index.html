@@ -1422,6 +1422,8 @@ function render(){
   $("#view").innerHTML = '<div class="anim">' + fn() + '</div>';
   paintNav(); refresh(); showBack();
   if (ROUTE.n === "home") startSpot();
+  if (ROUTE.n === "inbox") loadCustomerSupport(false);
+  if (ROUTE.n === "admin") loadAdminSupport(false);
 }
 function paintNav(){
   var items = [
@@ -2165,33 +2167,12 @@ function saveMarkup(){
 }
 
 /* ---------------- inbox / support ---------------- */
-function vInbox(){
-  var st = API.set();
-  var h = '<div class="sec pad" style="margin-top:16px"><h2>' + t("support") + '</h2></div><div class="pad">';
-  h += '<div class="card" style="padding:13px;margin-bottom:11px"><b style="font-size:13px">' +
-    esc(st.supportName || "") + '</b><div class="muted" style="margin-top:4px">' +
-    esc(st.supportNote || "") + '</div></div>';
-  if (!ME) return h + authBlock() + '</div>';
-  var ms = API.msgs(), shown = [];
-  for (var i=0;i<ms.length;i++){
-    if (ms[i].uid === ME.id || ms[i].uid === "*") shown.push(ms[i]);
-  }
-  shown.sort(function(a,b){ return a.created - b.created; });
-  h += '<div style="max-height:44vh;overflow-y:auto;padding-right:2px">';
-  if (!shown.length) h += '<div class="empty">' + t("noreply") + '</div>';
-  for (var k=Math.max(0, shown.length-40);k<shown.length;k++){
-    var m = shown[k], mine = (m.from === ME.id);
-    h += '<div class="chat ' + (mine ? "me" : "them") + '"><div class="bub">' + esc(m.text) +
-      fileBubble(m) + '<div class="t">' + dt(m.created) + '</div></div></div>';
-  }
-  h += '</div>';
-  h += '<div class="field" style="margin-top:12px"><label>' + t("send") + '</label>' +
-    '<textarea id="msgT" rows="3" placeholder="' + t("orderid") + '...">' + esc(ROUTE.a || "") + '</textarea></div>' +
-    '<div class="field"><label>' + t("sendfile") + '</label>' +
-    '<input id="msgF" type="file" accept="image/*,.txt,.csv,.json,.zip,.pdf"></div>' +
-    '<button class="btn" onclick="sendMsg()">' + t("send") + '</button>';
-  return h + '</div>';
-}
+function vInbox(){var st=API.set(),h='<div class="sec pad"><h2>'+t("support")+'</h2></div><div class="pad"><div class="card" style="padding:13px"><b>'+esc(st.supportName||"")+'</b><div class="muted">'+esc(st.supportNote||"")+'</div></div>';if(!ME)return h+authBlock()+'</div>';return h+'<div id="wmCustomerSupportMessages"><div class="empty">Loading conversation…</div></div><div class="field"><label>Message support</label><textarea id="msgT" rows="3" maxlength="4000" placeholder="Type your message…"></textarea></div><button class="btn" onclick="sendMsg()">Send message</button><button class="btn ghost" style="margin-top:8px" onclick="loadCustomerSupport(true)">Refresh</button></div>';}
+var WM_SUPPORT_THREAD=null,WM_SUPPORT_MESSAGES=[],WM_SUPPORT_LOADING=false,WM_SUPPORT_ERROR="";
+function supportDate(v){try{return new Date(v).toLocaleString();}catch(e){return "";}}
+function renderCustomerSupportMessages(){var b=document.getElementById("wmCustomerSupportMessages");if(!b)return;if(WM_SUPPORT_ERROR){b.innerHTML='<div class="card" style="padding:12px">'+esc(WM_SUPPORT_ERROR)+'</div>';return;}if(!WM_SUPPORT_MESSAGES.length){b.innerHTML='<div class="empty">No messages yet.</div>';return;}var h='<div style="max-height:44vh;overflow:auto">';WM_SUPPORT_MESSAGES.forEach(function(m){h+='<div class="chat '+(ME&&m.sender_id===ME.id?'me':'them')+'"><div class="bub">'+esc(m.body)+'<div class="t">'+supportDate(m.created_at)+'</div></div></div>';});b.innerHTML=h+'</div>';}
+async function loadCustomerSupport(force){if(!ME||WM_SUPPORT_LOADING||(!force&&WM_SUPPORT_THREAD&&WM_SUPPORT_MESSAGES.length))return;WM_SUPPORT_LOADING=true;WM_SUPPORT_ERROR="";try{WM_SUPPORT_THREAD=await WMAuth.getSupportThread();WM_SUPPORT_MESSAGES=await WMAuth.getSupportMessages(WM_SUPPORT_THREAD.id);}catch(e){WM_SUPPORT_ERROR=e.message||"Could not load support.";}finally{WM_SUPPORT_LOADING=false;renderCustomerSupportMessages();}}
+async function sendMsg(){var el=$("#msgT"),v=el?el.value.trim():"";if(!v){toast(t("fillall"));return;}try{if(!WM_SUPPORT_THREAD)await loadCustomerSupport(true);if(!WM_SUPPORT_THREAD)throw new Error(WM_SUPPORT_ERROR||"Support unavailable.");await WMAuth.sendSupportMessage(WM_SUPPORT_THREAD.id,v);$("#msgT").value="";await loadCustomerSupport(true);toast("Message sent to support.");}catch(e){toast(e.message||"Send failed.");}}
 function fileToData(f, cb){
   if (!f){ cb(null); return; }
   if (f.size > 900000){ toast("File too large (max 900 KB)"); cb(false); return; }
@@ -2257,6 +2238,7 @@ function vAdmin(){
  if(WM_ADMIN_TAB==="deposits"){if(x.payment_reference)h+='<div class="muted">Reference: '+esc(x.payment_reference)+'</div>';if(x.proof_path)h+='<button class="btn ghost sm" onclick="viewDepositProof(\''+esc(x.id)+'\')">View proof</button>';if(st==="pending")h+='<div class="row"><button class="btn sm" onclick="reviewWalletRequest(\'deposit\',\''+esc(x.id)+'\',\'approve\')">Approve</button><button class="btn ghost sm" onclick="reviewWalletRequest(\'deposit\',\''+esc(x.id)+'\',\'reject\')">Reject</button></div>';}
  else{h+='<div class="muted" style="word-break:break-word">Destination: '+esc(x.destination||"")+'</div>';if(st==="pending")h+='<div class="row"><button class="btn sm" onclick="reviewWalletRequest(\'withdrawal\',\''+esc(x.id)+'\',\'approve\')">Approve</button><button class="btn ghost sm" onclick="reviewWalletRequest(\'withdrawal\',\''+esc(x.id)+'\',\'reject\')">Reject / refund</button></div>';if(st==="approved")h+='<button class="btn sm" onclick="reviewWalletRequest(\'withdrawal\',\''+esc(x.id)+'\',\'paid\')">Mark paid</button>';}h+='</div>';}
  h+='<button class="btn secondary" onclick="loadAdminWalletQueue(WM_ADMIN_TAB)">Refresh</button>';}
+ h+='<div class="sec" style="margin-top:24px"><h2>Customer support inbox</h2><button class="btn xs ghost" onclick="loadAdminSupport(true)">Refresh</button></div><div id="wmAdminSupportInbox"><div class="empty">Loading conversations…</div></div>';
  return h+'</div>';
 }
 async function claimMarketplaceOwner(){
@@ -3092,6 +3074,11 @@ function migrate(){
   }
   if (uc) DB.set("users", us);
 }
+
+var WM_ADMIN_SUPPORT=[],WM_ADMIN_SUPPORT_LOADING=false,WM_ADMIN_SUPPORT_ERROR="";
+function renderAdminSupport(){var b=document.getElementById("wmAdminSupportInbox");if(!b)return;if(WM_ADMIN_SUPPORT_ERROR){b.innerHTML='<div class="card" style="padding:12px">'+esc(WM_ADMIN_SUPPORT_ERROR)+'</div>';return;}if(!WM_ADMIN_SUPPORT.length){b.innerHTML='<div class="empty">No customer messages yet.</div>';return;}var h='';WM_ADMIN_SUPPORT.forEach(function(t){h+='<div class="card" style="padding:12px;margin:10px 0"><b>Customer · '+esc(t.user_id.slice(0,8))+'</b><div class="muted">'+esc(t.status)+' · '+supportDate(t.updated_at)+'</div>';(t.messages||[]).forEach(function(m){h+='<div class="chat '+(m.sender_id===ME.id?'me':'them')+'"><div class="bub">'+esc(m.body)+'<div class="t">'+supportDate(m.created_at)+'</div></div></div>';});h+='<div class="field"><textarea id="wmReply_'+esc(t.id)+'" rows="2" maxlength="4000" placeholder="Reply…"></textarea></div><button class="btn sm" onclick="sendAdminSupportReply(\''+esc(t.id)+'\')">Send reply</button></div>';});b.innerHTML=h;}
+async function loadAdminSupport(force){if(WM_ADMIN_SUPPORT_LOADING||(!force&&WM_ADMIN_SUPPORT.length))return;WM_ADMIN_SUPPORT_LOADING=true;WM_ADMIN_SUPPORT_ERROR="";try{WM_ADMIN_SUPPORT=await WMAuth.getAdminSupportInbox();}catch(e){WM_ADMIN_SUPPORT_ERROR=e.message||"Could not load inbox.";}finally{WM_ADMIN_SUPPORT_LOADING=false;renderAdminSupport();}}
+async function sendAdminSupportReply(id){var el=document.getElementById("wmReply_"+id),v=el?el.value.trim():"";if(!v){toast("Enter a reply.");return;}try{await WMAuth.adminReplySupport(id,v);toast("Reply sent.");await loadAdminSupport(true);}catch(e){toast(e.message||"Reply failed.");}}
 
 /* ---------------- boot ---------------- */
 (function boot(){
