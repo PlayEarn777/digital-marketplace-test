@@ -1822,19 +1822,29 @@ async function buy(pid){
   WM_AUTH_BUSY = true;
   try{
     var result = await window.WMAuth.buyCatalogItem(pid, quantity, newPurchaseRequestKey());
-    ME = await window.WMServerSession.refresh();
-    WM_ACCOUNT_ACTIVITY = await window.WMServerSession.getActivity(50);
-    var catalog = await window.WMAuth.getCatalog();
-    WM_REMOTE_CATALOG.categories = catalog.categories || [];
-    WM_REMOTE_CATALOG.products = catalog.products || [];
-    render();
     var code = result.order_code || result.order_id;
+    // The purchase RPC has committed the order and wallet debit. Never report a
+    // later profile/catalog refresh problem as a failed purchase.
     openSheet('<h2 style="margin:6px 0 10px;font-size:17px">\u2705 '+t("orderplaced")+'</h2>'+
       '<div class="field"><label>'+t("orderid")+'</label><div class="copy"><span>'+esc(code)+'</span>'+
-      '<button class="btn xs" onclick="copyTxt(\''+esc(code)+'\')">'+t("copy")+'</button></div></div>'+
+      '<button class="btn xs" onclick="copyTxt(\\''+esc(code)+'\\')">'+t("copy")+'</button></div></div>'+
       '<div class="card" style="padding:12px;margin:12px 0"><b>'+esc(L(p.name))+'</b><div class="muted">'+quantity+' × '+money(result.unit_price)+' = '+money(result.total)+'</div>'+
       '<span class="badge warn">'+esc(result.status || "processing")+'</span></div>'+
-      '<button class="btn" onclick="closeSheet();go(\'home\')">OK</button>');
+      '<p class="muted">Your order was placed. Wallet and order details will refresh in the background.</p>'+
+      '<button class="btn" onclick="closeSheet();go(\\'home\\')">OK</button>');
+    buzz("ok");
+    try{
+      ME = await window.WMServerSession.refresh();
+      WM_ACCOUNT_ACTIVITY = await window.WMServerSession.getActivity(50);
+      WM_ACTIVITY_ERROR = "";
+      var catalog = await window.WMAuth.getCatalog();
+      WM_REMOTE_CATALOG.categories = catalog.categories || [];
+      WM_REMOTE_CATALOG.products = catalog.products || [];
+      render();
+    }catch(refreshError){
+      console.warn("Post-purchase refresh failed; order was already placed:",refreshError);
+      WM_ACTIVITY_ERROR = "Your order was placed. Some wallet or catalogue details could not refresh; please reload the page.";
+    }
   }catch(e){ toast(e.message || "Purchase could not be completed."); }
   finally{ WM_AUTH_BUSY = false; }
 }
