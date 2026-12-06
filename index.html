@@ -2190,7 +2190,7 @@ function fileBubble(m){
   return '<a class="btn xs ghost" style="margin-top:7px;display:inline-flex" href="' + m.file.data +
     '" download="' + esc(m.file.name || "file") + '">\uD83D\uDCCE ' + esc(m.file.name || t("gotfile")) + '</a>';
 }
-function sendMsg(){
+function sendMsgLegacy(){
   var txt = ($("#msgT") ? $("#msgT").value.trim() : "");
   var f = ($("#msgF") ? $("#msgF").files[0] : null);
   if (!txt && !f){ toast(t("fillall")); return; }
